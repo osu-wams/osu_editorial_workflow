@@ -22,7 +22,8 @@
     "drupal/coder": "^9.0",
     "friendsoftwig/twigcs": "^6.6",
     "drupol/phpcsfixer-configs-drupal": "^2.2",
-    "friendsofphp/php-cs-fixer": "^3.95"
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "vincentlanglet/twig-cs-fixer": "^4.2"
   },
   "config": {
     "allow-plugins": {

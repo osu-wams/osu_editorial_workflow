@@ -1,4 +1,5 @@
 composer.lock
+.php-cs-fixer.cache
 /vendor
 # Ignore Apples
 .DS_Store
