@@ -35,6 +35,13 @@ After enabling the module, all required sub-modules will be enabled, and
 permissions will be automatically set. You can review and adjust these settings
 if necessary in the Drupal admin interface.
 
+### Uses
+Using drush you can transition a node from one state to another
+```shell
+drush entity:save node 9192 --state=draft
+```
+
+
 ## Maintainers
 
 - [Matthew Brabham](https://uit.oregonstate.edu/people/matthew-brabham)

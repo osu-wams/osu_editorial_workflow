@@ -14,6 +14,7 @@ use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\node\NodeInterface;
 use Drupal\osu_editorial_workflow\Event\ContentModerationStateChangedEvent;
 use Drupal\path_alias\AliasManagerInterface;
+use Drupal\path_alias\PathAliasInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -32,8 +33,6 @@ final class OsuA11yRemediationWorkflowSubscriber implements EventSubscriberInter
 
   /**
    * The Logger channel.
-   *
-   * @var \Psr\Log\LoggerInterface
    */
   private LoggerInterface $logger;
 
@@ -63,10 +62,13 @@ final class OsuA11yRemediationWorkflowSubscriber implements EventSubscriberInter
     $entity = $event->getModeratedEntity();
     $from = $event->getOriginalState();
     $to = $event->getNewState();
+
     if ($to === 'preserve') {
       $this->archiveAlias($entity);
+
       return;
     }
+
     if ($from === 'preserve') {
       $this->restoreAlias($entity);
     }
@@ -83,17 +85,46 @@ final class OsuA11yRemediationWorkflowSubscriber implements EventSubscriberInter
    */
   private function archiveAlias(NodeInterface $node): void {
     try {
-      $internalPath = "/" . $node->toUrl()->getInternalPath();
+      $internalPath = '/' . $node->toUrl()->getInternalPath();
     }
     catch (EntityMalformedException | UndefinedLinkTemplateException $e) {
       $this->logger->error($e->getMessage());
+
       return;
     }
     $currentAlias = $this->aliasManager->getAliasByPath($internalPath);
+
     if (str_starts_with($currentAlias, '/archive/')) {
       return;
     }
     $newAlias = '/archive' . $currentAlias;
+    $this->updateAlias($internalPath, $newAlias);
+  }
+
+  /**
+   * Restores the alias for a given node.
+   *
+   * Restores the alias for a given node by removing the '/archive' prefix if
+   * present.
+   *
+   * @param \Drupal\node\NodeInterface $node
+   *   The node for which the alias is to be restored.
+   */
+  private function restoreAlias(NodeInterface $node): void {
+    try {
+      $internalPath = '/' . $node->toUrl()->getInternalPath();
+    }
+    catch (EntityMalformedException | UndefinedLinkTemplateException $e) {
+      $this->logger->error($e->getMessage());
+
+      return;
+    }
+    $currentAlias = $this->aliasManager->getAliasByPath($internalPath);
+
+    if (!str_starts_with($currentAlias, '/archive/')) {
+      return;
+    }
+    $newAlias = str_replace('/archive', '', $currentAlias);
     $this->updateAlias($internalPath, $newAlias);
   }
 
@@ -112,16 +143,19 @@ final class OsuA11yRemediationWorkflowSubscriber implements EventSubscriberInter
     }
     catch (InvalidPluginDefinitionException | PluginNotFoundException $e) {
       $this->logger->error($e->getMessage());
+
       return;
     }
+
     if (!empty($pathAliasEntity)) {
       // Some sites have more than one alias for a node, check first.
-      if (count($pathAliasEntity) === 1) {
+      if (\count($pathAliasEntity) === 1) {
         $pathAliasEntity = reset($pathAliasEntity);
       }
       else {
         // Get the last key because that's the alias id that Drupal uses for the alias.
         $lastAlias = array_key_last($pathAliasEntity);
+
         foreach ($pathAliasEntity as $aid => $alias) {
           if ($aid !== $lastAlias) {
             // Throw them away.
@@ -134,35 +168,12 @@ final class OsuA11yRemediationWorkflowSubscriber implements EventSubscriberInter
         }
       }
 
+      \assert($pathAliasEntity instanceof PathAliasInterface);
+
       $pathAliasEntity->setAlias($newAlias);
       $pathAliasEntity->save();
       $this->aliasManager->cacheClear($internalPath);
     }
-  }
-
-  /**
-   * Restores the alias for a given node.
-   *
-   * Restores the alias for a given node by removing the '/archive' prefix if
-   * present.
-   *
-   * @param \Drupal\node\NodeInterface $node
-   *   The node for which the alias is to be restored.
-   */
-  private function restoreAlias(NodeInterface $node): void {
-    try {
-      $internalPath = "/" . $node->toUrl()->getInternalPath();
-    }
-    catch (EntityMalformedException | UndefinedLinkTemplateException $e) {
-      $this->logger->error($e->getMessage());
-      return;
-    }
-    $currentAlias = $this->aliasManager->getAliasByPath($internalPath);
-    if (!str_starts_with($currentAlias, '/archive/')) {
-      return;
-    }
-    $newAlias = str_replace('/archive', '', $currentAlias);
-    $this->updateAlias($internalPath, $newAlias);
   }
 
 }
