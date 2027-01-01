@@ -1,6 +1,12 @@
 services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\osu_a11y_remediation\Hook\OsuA11yEntityHooks: {}
+  Drupal\osu_a11y_remediation\Hook\OsuA11yFormHooks: {}
+
   osu_a11y_remediation.event_subscriber:
     class: Drupal\osu_a11y_remediation\EventSubscriber\OsuA11yRemediationWorkflowSubscriber
     tags:
       - { name: event_subscriber }
-    autowire: true

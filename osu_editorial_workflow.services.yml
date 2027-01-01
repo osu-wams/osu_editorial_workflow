@@ -1,8 +1,7 @@
 services:
   _defaults:
     autowire: true
+    autoconfigure: true
 
-  Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowEntityBundleHooks:
-    class: Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowEntityBundleHooks
-  Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowContentModerationHooks:
-    class: Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowContentModerationHooks
+  Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowEntityBundleHooks: {}
+  Drupal\osu_editorial_workflow\Hook\OsuEditorialWorkflowContentModerationHooks: {}
